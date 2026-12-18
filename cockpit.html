@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CeloVault Sign-off Cockpit · Prototype</title>
+<style>
+:root{--ink:#0E0F13;--mute:#5B6170;--line:#E2E5EB;--panel:#F4F5F8;--blue:#2747FF;--bsoft:#E9EDFF;--red:#E5482F;--rsoft:#FDECE8;--green:#0E9F6E;--gsoft:#E2F4EC;--amber:#C98400;--asoft:#FFF3D9;--gysoft:#ECEEF2}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--panel)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px;line-height:1.4;color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+#app{position:fixed;left:0;top:0;transform-origin:0 0;display:flex;flex-direction:column;padding:12px 16px 14px;gap:10px;width:1440px;height:900px}
+
+/* header */
+header{display:flex;align-items:center;gap:14px;min-height:40px}
+h1{font-size:22px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.proto{background:var(--asoft);color:#7A5200;font-weight:700;font-size:14px;padding:4px 12px;border-radius:99px;border:1px solid #EED596;white-space:nowrap}
+.hsub{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spacer{flex:1}
+.btn{font-weight:600;border:1px solid #D5D9E1;background:#fff;padding:7px 14px;border-radius:8px;cursor:pointer;white-space:nowrap;line-height:1.3}
+.btn:hover:not(:disabled){border-color:#AEB4C0;background:#FAFBFC}
+.btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.primary:hover:not(:disabled){background:#1D3BE6}
+.btn.go{background:var(--green);color:#fff;border-color:var(--green)}
+.btn.go:hover:not(:disabled){background:#0B8A5F}
+.btn.warn{color:var(--red);border-color:#F2B8AC}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn:focus-visible,.seg button:focus-visible,tr:focus-visible,input:focus-visible,.q:focus-visible{outline:3px solid #A9B6FF;outline-offset:1px}
+.btn.sm{padding:5px 10px}
+
+/* KPI strip */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 14px 8px}
+.kpi .l{color:var(--mute);font-weight:600}
+.kpi .v{font-size:28px;font-weight:700;line-height:1.15;margin:1px 0;white-space:nowrap}
+.kpi .v small{font-size:18px;font-weight:600;color:var(--mute)}
+.kpi .s{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi.hero{border-color:#C7D0FF;background:linear-gradient(0deg,#fff,#F7F8FF)}
+.arrow{color:var(--mute);font-weight:500;margin:0 4px}
+.up{color:var(--green)}.dn{color:var(--red)}
+
+/* layout */
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 400px 376px;gap:10px}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;min-width:0}
+.ch{display:flex;align-items:center;gap:10px;padding:10px 14px 8px}
+.ch h2{font-size:16px;font-weight:700;white-space:nowrap}
+.ch .meta{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scroll{overflow:auto;min-height:0}
+
+/* queue */
+.qbar{display:flex;align-items:center;gap:10px;padding:0 14px 8px}
+.seg{display:inline-flex;background:var(--panel);border-radius:9px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:5px 10px;border-radius:7px;cursor:pointer;font-weight:600;color:var(--mute);white-space:nowrap}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(14,15,19,.12)}
+table{width:100%;border-collapse:separate;border-spacing:0}
+thead th{position:sticky;top:0;background:#fff;text-align:left;font-weight:600;color:var(--mute);padding:6px 7px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+tbody td{padding:6px 7px;border-bottom:1px solid #EEF0F3;vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:#F8F9FB}
+tbody tr.sel td{background:var(--bsoft)}
+tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+tbody tr.done td{color:#9AA0AC}
+tbody tr.done .chip,tbody tr.done .tier{opacity:.5}
+th.r,td.r{text-align:right}
+td.id{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+td.id .st{display:block;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:13px;color:var(--blue);font-weight:600}
+tr.done td.id .st{color:var(--green)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:2px 7px;border-radius:6px;white-space:nowrap;line-height:1.35}
+.c-g{background:var(--gsoft);color:#0A7D57}.c-a{background:var(--asoft);color:#8A5A00}.c-r{background:var(--rsoft);color:#B8321C}.c-n{background:var(--gysoft);color:#4A5060}.c-b{background:var(--bsoft);color:#1F38CC}
+.tier{display:inline-block;font-weight:700;font-size:14px;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.tb{display:inline-grid;place-items:center;width:28px;height:24px;padding:0;border-radius:7px}
+.t-A{background:var(--gsoft);color:#0A7D57}.t-B{background:var(--asoft);color:#8A5A00}.t-C{background:var(--rsoft);color:#B8321C}.t-X{background:var(--gysoft);color:#4A5060}
+.due{font-weight:600}
+.due.ok{color:var(--ink)}.due.soon{color:var(--amber)}.due.late{color:var(--red)}
+
+/* detail */
+.empty{padding:18px 16px;color:var(--mute)}
+.empty b{color:var(--ink)}
+.dbody{padding:0 14px 10px;display:flex;flex-direction:column;gap:7px}
+.facts{display:flex;gap:6px}
+.facts>span{flex:1;background:var(--panel);border-radius:8px;padding:4px 9px;white-space:nowrap}
+.facts .k{color:var(--mute)}
+.did{font:700 15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink)}
+.dst{color:var(--blue);font-weight:600}
+.btn.go.blocked{background:var(--rsoft);color:#B8321C;border-color:#F2B8AC;opacity:1;white-space:normal}
+.rec{border-left:4px solid var(--green);background:#F6FBF9;border-radius:6px;padding:6px 10px;line-height:1.35}
+.rec.B{border-color:var(--amber);background:#FFFBF1}.rec.C{border-color:var(--red);background:#FFF7F5}.rec.X{border-color:#9AA0AC;background:var(--panel)}
+.rec .t{font-weight:700}
+.rules-list{list-style:none;border:1px solid var(--line);border-radius:8px}
+.rules-list li{display:grid;grid-template-columns:18px 26px minmax(0,1fr) auto;gap:6px;align-items:center;padding:3px 9px;border-bottom:1px solid #EEF0F3}
+.rules-list li:last-child{border-bottom:0}
+.rules-list .ic{font-weight:800;text-align:center}
+.ic.p{color:var(--green)}.ic.f{color:var(--red)}.ic.o{color:#A0A5B1}
+.rules-list .rid{color:var(--mute);font-weight:600}
+.rules-list .rv{color:var(--mute);white-space:nowrap}
+.rules-list li.off{color:#A0A5B1}
+.rules-list li.fail{background:#FFF7F5}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.acts .btn{padding:6px 10px}
+.why{color:var(--red);font-weight:600}
+.note{background:var(--bsoft);border-radius:8px;padding:6px 10px;color:#1C2A8F;line-height:1.35}
+.note b{color:#1C2A8F}
+
+/* audit */
+.audit{list-style:none}
+.audit li{padding:5px 14px;border-top:1px solid #EEF0F3}
+.audit li.flash{animation:flash 1.6s ease}
+@keyframes flash{0%{background:#DDF3EA}100%{background:#fff}}
+.audit .a1{display:flex;gap:8px;align-items:baseline}
+.audit .tm{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.audit .ap{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap}
+.audit .ac{font-weight:700;white-space:nowrap}
+.audit .who{margin-left:auto;white-space:nowrap}
+.audit .a2{color:var(--mute);line-height:1.35}
+.audit .a2 b{color:#3A3F4C;font-weight:600}
+
+/* rules panel */
+.rbody{padding:0 14px 10px;display:flex;flex-direction:column;gap:3px}
+.ver{display:flex;align-items:center;gap:8px;color:var(--mute)}
+.ver .vt{font-weight:700;color:var(--ink)}
+.rule{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:3px 0;border-bottom:1px solid #EEF0F3}
+.rule .rl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rule .rc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rc-blockAmlOpen{white-space:normal}
+.rule .rid{color:var(--mute);font-weight:600}
+.rule .rl{line-height:1.3}
+.rule .rc{font-size:13px;color:var(--mute)}
+.rule.danger .rc{color:var(--red);font-weight:600}
+.slider{display:flex;align-items:center;gap:8px;grid-column:2/4}
+.slider input{flex:1;accent-color:var(--blue);height:22px}
+.dep{font-weight:700;min-width:62px;text-align:right;font-variant-numeric:tabular-nums}
+.presets{display:flex;gap:4px}
+.presets button{border:1px solid #D5D9E1;background:#fff;border-radius:6px;padding:1px 7px;cursor:pointer;font-weight:600;color:var(--mute)}
+.presets button.on{border-color:var(--blue);color:var(--blue);background:var(--bsoft)}
+.sw{position:relative;width:42px;height:24px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;z-index:1}
+.sw span{position:absolute;inset:0;background:#C9CDD6;border-radius:99px;transition:background .15s}
+.sw span::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.sw input:checked+span{background:var(--blue)}
+.sw input:checked+span::after{transform:translateX(18px)}
+.sw input:focus-visible+span{outline:3px solid #A9B6FF;outline-offset:1px}
+.mix{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--panel);margin-top:2px}
+.mix i{display:block;height:100%;transition:width .35s ease}
+.mix .a{background:var(--green)}.mix .b{background:var(--amber)}.mix .c{background:var(--red)}
+.mixl{display:flex;justify-content:space-between;gap:6px;font-weight:600;white-space:nowrap}
+.mixl .a{color:#0A7D57}.mixl .b{color:#8A5A00}.mixl .c{color:#B8321C}
+
+/* impact */
+.ibody{padding:0 14px 10px;display:flex;flex-direction:column;gap:4px}
+.itiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.itiles div{background:var(--panel);border-radius:8px;padding:6px 10px}
+.itiles .k{color:var(--mute);font-size:13px}
+.itiles .x{font-size:20px;font-weight:700;white-space:nowrap}
+.vrow{display:flex;justify-content:space-between;gap:8px;padding:1px 0;white-space:nowrap}
+.vrow.big{border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:2px}
+.vrow.big .x{font-size:20px;font-weight:700}
+.vrow.big .k{align-self:center}
+.vrow .k{color:var(--mute)}
+.vrow .x{font-weight:600;font-variant-numeric:tabular-nums}
+.vtot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:5px}
+.vtot .x{font-size:24px;font-weight:800;color:var(--blue)}
+.small{font-size:13px;color:var(--mute)}
+.oor{color:var(--red);font-weight:600}
+.cmp{display:flex;gap:4px;align-items:center}
+.cmp::before{content:"Deck cases at 50 / 70 / 80%";white-space:nowrap;font-size:13px;color:var(--mute);font-weight:600;margin-right:2px}
+.cmp span{flex:1;text-align:center;background:var(--panel);border-radius:6px;padding:2px 0;font-size:13px;color:var(--mute);white-space:nowrap;min-width:0}
+.cmp span.on{background:var(--bsoft);color:#1F38CC;font-weight:700}
+
+/* Apollo drawer */
+#apollo,#explain{position:absolute;top:62px;right:16px;bottom:14px;width:460px;background:#fff;border:1px solid #C7D0FF;border-radius:14px;box-shadow:0 18px 48px rgba(14,15,19,.18);display:flex;flex-direction:column;z-index:30;transform:translateX(24px);opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility 0s linear .2s}
+#apollo.open,#explain.open{transform:none;opacity:1;visibility:visible;transition:opacity .2s,transform .2s}
+.ap-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.ap-h h2{font-size:17px}
+.ap-lbl{background:var(--asoft);color:#7A5200;font-weight:700;border-radius:8px;padding:6px 10px;margin:10px 16px 0}
+.ap-qs{display:flex;flex-direction:column;gap:6px;padding:10px 16px}
+.q{text-align:left;border:1px solid #C7D0FF;background:var(--bsoft);color:#1C2A8F;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:600}
+.q:hover{background:#DCE2FF}
+.ap-th{flex:1;overflow:auto;padding:4px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.ex-intro{padding:10px 16px 0;color:var(--mute)}
+.ex-th{flex:1;overflow:auto;padding:10px 16px 16px;display:flex;flex-direction:column;gap:10px;position:relative}
+.ex{border:1px solid var(--line);border-radius:10px;padding:9px 12px;transition:box-shadow .2s,border-color .2s}
+.ex.focus{border-color:var(--blue);box-shadow:0 0 0 3px #DCE2FF}
+.ex h3{font-size:15px;display:flex;gap:8px;align-items:center;margin-bottom:4px}
+.ex h3 .rid{color:var(--mute)}
+.ex dl{display:grid;grid-template-columns:78px minmax(0,1fr);gap:3px 8px;line-height:1.4}
+.ex dt{color:var(--mute);font-weight:600}
+.ex .live{margin-top:6px;background:var(--panel);border-radius:7px;padding:5px 9px}
+.ex .live.pass b{color:var(--green)}.ex .live.fail b{color:var(--red)}
+.ex-sec{font-weight:700;font-size:15px;margin-top:4px}
+.ex p+p{margin-top:5px}
+.ridb{border:0;background:none;color:var(--mute);font-weight:600;cursor:pointer;padding:0;text-decoration:underline dotted;text-underline-offset:3px}
+.ridb:hover{color:var(--blue)}
+.rules-list li.exp{cursor:pointer}
+.rules-list li.exp:hover{background:#F3F5FF}
+.linkb{border:0;background:none;color:var(--blue);font-weight:600;cursor:pointer;padding:0;font-size:13px;line-height:inherit}
+.bub-u{align-self:flex-end;background:var(--ink);color:#fff;border-radius:12px 12px 2px 12px;padding:8px 12px;max-width:85%;font-weight:600}
+.bub-a{background:var(--panel);border-radius:12px 12px 12px 2px;padding:10px 12px;line-height:1.45}
+.bub-a p+p{margin-top:6px}
+.bub-a .src{margin-top:6px;font-size:13px;color:var(--mute)}
+.bub-a .btn{margin-top:8px}
+
+#toast{position:absolute;left:50%;bottom:26px;transform:translate(-50%,10px);background:var(--ink);color:#fff;padding:9px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:40;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1>CeloVault Sign-off Cockpit</h1>
+  <span class="proto" title="Synthetic data generated from a fixed seed. Not CeloVault customer data.">Prototype · synthetic data</span>
+  <span class="hsub">Customer onboarding · held at “Pending compliance sign-off”</span>
+  <span class="spacer"></span>
+  <button class="btn" id="btnExplain" aria-expanded="false" aria-controls="explain">Explain rules</button>
+  <button class="btn primary" id="btnApollo" aria-expanded="false" aria-controls="apollo">Ask Apollo</button>
+  <button class="btn" id="btnReset">Reset demo</button>
+ </header>
+
+ <section class="kpis" aria-label="Key figures">
+  <div class="kpi"><div class="l">Held today</div><div class="v num" id="kHeld">60</div><div class="s">~4,100 a year (13.7% of apps)</div></div>
+  <div class="kpi"><div class="l">Average wait in hold</div><div class="v num" id="kWait">0.0 <small>days</small></div><div class="s">Hold adds 4.8 d, 6.5 if escalated</div></div>
+  <div class="kpi"><div class="l">Deadline breaches</div><div class="v num" id="kBreach">0</div><div class="s">Past the 10-day promise</div></div>
+  <div class="kpi"><div class="l">Tier A share (auto-clear)</div><div class="v num" id="kShare">70%</div><div class="s" id="kShareS">of held cases, rule set v1.0</div></div>
+  <div class="kpi hero"><div class="l">On-time activation</div><div class="v num" id="kOnTime">61.4%</div><div class="s" id="kOnTimeS">today → projected</div></div>
+ </section>
+
+ <main>
+  <!-- QUEUE -->
+  <section class="card" aria-label="Held queue">
+   <div class="ch"><h2>Held queue</h2><span class="meta" id="qMeta">Sorted by time left to day 10</span></div>
+   <div class="qbar">
+    <div class="seg" role="tablist" id="filters"></div>
+    <span class="spacer"></span>
+    <button class="btn go sm" id="btnBatch" title="Run the Action Flow on every open Tier A case">Auto-clear all Tier A</button>
+   </div>
+   <div class="scroll" style="flex:1" id="qScroll">
+    <table>
+     <thead><tr><th>Application</th><th class="r">Wait</th><th class="r">Deposit</th><th>Signals</th><th>Tier</th><th class="r">To day 10</th></tr></thead>
+     <tbody id="qBody"></tbody>
+    </table>
+   </div>
+  </section>
+
+  <!-- DETAIL + AUDIT -->
+  <div class="col">
+   <section class="card" style="flex:1 1 0" aria-label="Case detail">
+    <div class="ch"><h2>Case detail</h2><span class="meta" id="dMeta" style="display:flex;gap:8px;align-items:center"></span></div>
+    <div class="scroll" id="detail" style="flex:1"></div>
+   </section>
+   <section class="card" style="flex:0 0 196px" aria-label="Audit log">
+    <div class="ch"><h2>Audit log</h2><span class="meta" id="aMeta">0 entries</span><span class="spacer"></span><button class="btn sm" id="btnCsv">Download CSV</button></div>
+    <div class="scroll" style="flex:1"><ul class="audit" id="audit"></ul></div>
+   </section>
+  </div>
+
+  <!-- RULES + IMPACT -->
+  <div class="col">
+   <section class="card" aria-label="Tier A rules">
+    <div class="ch" title="A case auto-clears only if every active rule passes"><h2>Tier A rules</h2><span class="chip c-n" id="rVer">v1.0</span><span class="meta" id="rVerS"></span></div>
+    <div class="rbody" id="rules"></div>
+   </section>
+   <section class="card" style="flex:1" aria-label="Impact">
+    <div class="ch"><h2>Impact</h2><span class="meta">Wave 1, a year</span><span class="spacer" style="flex:1"></span><div class="seg" id="scen"></div></div>
+    <div class="ibody" id="impact"></div>
+   </section>
+  </div>
+ </main>
+
+ <aside id="apollo" aria-label="Ask Apollo" aria-hidden="true">
+  <div class="ap-h"><h2>Ask Apollo</h2><span class="spacer"></span><button class="btn sm" id="btnApClose">Close</button></div>
+  <div class="ap-lbl">Illustrative mock-up: scripted, no live AI</div>
+  <div class="ap-qs" id="apQs"></div>
+  <div class="ap-th" id="apTh"></div>
+ </aside>
+ <aside id="explain" aria-label="What each rule tests" aria-hidden="true">
+  <div class="ap-h"><h2>What each rule tests</h2><span class="spacer"></span><button class="btn sm" id="btnExClose">Close</button></div>
+  <div class="ex-intro" id="exIntro"></div>
+  <div class="ex-th" id="exTh"></div>
+ </aside>
+ <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<!-- ============ MODEL (pure: data, rules, lookups, value). Tested by test/cockpit.test.js ============ -->
+<script id="model">
+var CVModel = (function () {
+  'use strict';
+  var SEED = 20261218;
+  var N_CASES = 60;
+
+  // Deterministic PRNG (mulberry32)
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // From the analysis: Tier A share (rounded to 10%) -> [on-time %, late customers avoided a year]
+  var LOOKUP = { 30: [64.8, 1015], 40: [64.9, 1063], 50: [65.1, 1103], 60: [65.3, 1156], 70: [65.4, 1214], 80: [65.6, 1265], 90: [65.8, 1312] };
+  var BASELINE_ON_TIME = 61.4;
+  var ANALYST_HOURS = 2550;     // sign-off analyst hours a year today
+  var CUSTOMER_VALUE = 1258;    // value per customer kept, USD
+  var SCENARIOS = {
+    low:  { label: 'Low',  share: 50, rate: 50, growth: 0.25, attrition: 0.05 },
+    base: { label: 'Base', share: 70, rate: 60, growth: 0.50, attrition: 0.10 },
+    high: { label: 'High', share: 80, rate: 70, growth: 1.00, attrition: 0.15 }
+  };
+
+  function bucket(sharePct) { return Math.round(sharePct / 10) * 10; }
+  function lookup(sharePct) {
+    var b = bucket(sharePct), r = LOOKUP[b];
+    if (!r) return { bucket: b, inRange: false };
+    return { bucket: b, inRange: true, onTime: r[0], lateAvoided: r[1], uplift: Math.round((r[0] - BASELINE_ON_TIME) * 10) / 10 };
+  }
+  // sharePct must be a lookup bucket (30..90)
+  function value(sharePct, sc) {
+    var r = LOOKUP[sharePct]; if (!r) return null;
+    var s = sharePct / 100;
+    var analyst = ANALYST_HOURS * s * sc.rate;
+    var hires = ANALYST_HOURS * sc.growth * s * sc.rate;
+    var kept = Math.round(r[1] * sc.attrition);
+    var keptValue = kept * CUSTOMER_VALUE;
+    return { analyst: analyst, hires: hires, kept: kept, keptValue: keptValue, total: analyst + hires + keptValue };
+  }
+  function toK(v) { return Math.round(v / 1000); }
+
+  var DEFAULT_RULES = { depositMax: 10000, blockAmlOpen: true, exclManualAml: true, exclFraud: true, exclMultiDocs: true, exclPep: true };
+
+  // Case mix of the held queue. Signal rates are set to the analysis (manual AML ~16.5%, document
+  // re-request ~11.3%, fraud ~2%, PEP/EDD ~3%, AML open at account opening ~13%); order, IDs,
+  // deposits and waits come from the seeded PRNG.
+  function profiles() {
+    var P = [];
+    function add(n, o) { for (var i = 0; i < n; i++) P.push(Object.assign({ manualAml: false, amlOpen: false, fraud: false, pep: false, docs: 0, deposit: null, slow: false }, o)); }
+    // Tier C under default rules (7)
+    add(1, { pep: true, manualAml: true, amlOpen: true, slow: true });
+    add(1, { pep: true, slow: true });
+    add(1, { fraud: true, docs: 1, slow: true });
+    add(1, { amlOpen: true, manualAml: true, docs: 2, slow: true });
+    add(3, { amlOpen: true, manualAml: true, slow: true });
+    // Tier B under default rules (11): each is held back by exactly one rule
+    add(3, { amlOpen: true });
+    add(1, { manualAml: true, docs: 1 });
+    add(4, { manualAml: true });
+    add(1, { docs: 2 });
+    add(1, { deposit: 12400 });
+    add(1, { deposit: 18500 });
+    // Tier A under default rules (42)
+    add(3, { docs: 1 });
+    add(39, {});
+    return P;
+  }
+
+  function generate(seed) {
+    var rnd = mulberry32(seed == null ? SEED : seed);
+    var P = profiles();
+    for (var i = P.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = P[i]; P[i] = P[j]; P[j] = t; }
+    var used = {};
+    function gauss() { var u = 1 - rnd(), v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+    function expo(mean) { return -Math.log(1 - rnd()) * mean; }
+    return P.map(function (p) {
+      var n; do { n = 1000 + Math.floor(rnd() * 59000); } while (used[n]); used[n] = 1;
+      var id = 'APP-26-' + ('000000' + n).slice(-6);
+      var dep = p.deposit;
+      if (dep == null) { do { dep = Math.round(2800 * Math.exp(0.62 * gauss()) / 50) * 50; } while (dep < 250 || dep > 9500); }
+      var holdStart = 6.0 + rnd() * 2.2;                    // card issued, sign-off hold starts
+      var wait = p.slow ? 1.2 + expo(2.6) : 0.2 + expo(1.9);  // days in the hold so far
+      wait = Math.min(p.slow ? 8.5 : 6.0, wait);
+      wait = Math.round(wait * 10) / 10; holdStart = Math.round(holdStart * 10) / 10;
+      var since = Math.round((holdStart + wait) * 10) / 10;
+      return { id: id, deposit: dep, manualAml: p.manualAml, amlOpen: p.amlOpen, fraud: p.fraud, pep: p.pep, docs: p.docs,
+               holdStart: holdStart, wait: wait, since: since, toDay10: Math.round((10 - since) * 10) / 10 };
+    });
+  }
+
+  function fmtUsd(n) { return '$' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  function evaluate(c, R) {
+    var checks = [
+      { id: 'R1', label: 'Deposit at or below ' + fmtUsd(R.depositMax), active: true, pass: c.deposit <= R.depositMax, val: fmtUsd(c.deposit) },
+      { id: 'R2', label: 'AML screening cleared', active: R.blockAmlOpen, pass: !c.amlOpen, val: c.amlOpen ? 'still open' : 'cleared' },
+      { id: 'R3', label: 'No manual AML review', active: R.exclManualAml, pass: !c.manualAml, val: c.manualAml ? 'manual' : 'auto' },
+      { id: 'R4', label: 'No fraud review', active: R.exclFraud, pass: !c.fraud, val: c.fraud ? 'flagged' : 'none' },
+      { id: 'R5', label: 'At most one doc re-request', active: R.exclMultiDocs, pass: c.docs <= 1, val: c.docs + (c.docs === 1 ? ' request' : ' requests') },
+      { id: 'R6', label: 'No PEP / EDD flag', active: R.exclPep, pass: !c.pep, val: c.pep ? 'flagged' : 'none' }
+    ];
+    var failed = checks.filter(function (k) { return k.active && !k.pass; });
+    var tier = failed.length === 0 ? 'A' : ((c.pep || c.fraud || (c.amlOpen && c.manualAml)) ? 'C' : 'B');
+    return { tier: tier, checks: checks, failed: failed };
+  }
+
+  function summarize(cases, R) {
+    var s = { A: 0, B: 0, C: 0, total: cases.length, amlOpen: 0, amlBlocked: 0 };
+    cases.forEach(function (c) {
+      var e = evaluate(c, R); s[e.tier]++;
+      if (c.amlOpen) s.amlOpen++;
+      if (R.blockAmlOpen && e.failed.length === 1 && e.failed[0].id === 'R2') s.amlBlocked++;
+    });
+    s.shareA = s.total ? (s.A / s.total) * 100 : 0;
+    return s;
+  }
+
+  return { SEED: SEED, N_CASES: N_CASES, LOOKUP: LOOKUP, SCENARIOS: SCENARIOS, BASELINE_ON_TIME: BASELINE_ON_TIME, ANALYST_HOURS: ANALYST_HOURS,
+           CUSTOMER_VALUE: CUSTOMER_VALUE, DEFAULT_RULES: DEFAULT_RULES, generate: generate, evaluate: evaluate, summarize: summarize,
+           lookup: lookup, value: value, bucket: bucket, toK: toK, fmtUsd: fmtUsd };
+})();
+if (typeof module !== 'undefined') module.exports = CVModel;
+</script>
+
+<!-- ============ UI ============ -->
+<script>
+(function () {
+  'use strict';
+  var M = CVModel;
+  var BASE_W = 1440, BASE_H = 900;
+  var ACTOR_FLOW = 'Action Flow AF-01', ACTOR_ANALYST = 'Analyst CMP-07', ACTOR_RULES = 'Rule owner (Compliance)';
+  var S;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function ver() { return 'v1.' + S.version; }
+  function d1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function hms(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  function kUsd(v) { return '$' + M.toK(v) + 'K'; }
+
+  /* ---------- fit to screen: logical size never below 1440x900 ---------- */
+  function fit() {
+    var w = window.innerWidth, h = window.innerHeight;
+    var s = Math.min(1, w / BASE_W, h / BASE_H);
+    var app = $('app');
+    app.style.width = (w / s) + 'px'; app.style.height = (h / s) + 'px';
+    app.style.transform = s < 1 ? 'scale(' + s + ')' : 'none';
+  }
+  window.addEventListener('resize', fit);
+
+  /* ---------- state ---------- */
+  function initState() {
+    S = { rules: clone(M.DEFAULT_RULES), version: 0, scenario: 'base', filter: 'all', selected: null, audit: [], apOpen: false, exOpen: false, expFocus: null,
+          cases: M.generate().map(function (c) { c.status = 'held'; return c; }) };
+    log({ app: '—', action: 'Rule set active', tier: '—', code: 'RS-00', reason: 'Tier rules v1.0 loaded (agreed with Compliance and MLRO, illustrative)', actor: 'System', type: 'System' }, true);
+  }
+
+  function evalC(c) { return M.evaluate(c, S.rules); }
+  function open(c) { return c.status !== 'cleared'; }
+
+  /* ---------- audit ---------- */
+  function log(e, quiet) {
+    e.ts = new Date(); e.version = ver();
+    S.audit.unshift(e);
+    if (!quiet) S.flash = true;
+  }
+
+  /* ---------- KPIs ---------- */
+  function renderKpis(sum) {
+    var openCases = S.cases.filter(open);
+    var wait = openCases.length ? openCases.reduce(function (a, c) { return a + c.wait; }, 0) / openCases.length : 0;
+    var breaches = openCases.filter(function (c) { return c.toDay10 < 0; }).length;
+    $('kHeld').textContent = openCases.length;
+    $('kWait').innerHTML = d1(wait) + ' <small>days</small>';
+    $('kBreach').innerHTML = breaches + ' <small>of ' + openCases.length + '</small>';
+    $('kShare').textContent = Math.round(sum.shareA) + '%';
+    $('kShareS').textContent = sum.A + ' of ' + sum.total + ' held cases · rules ' + ver();
+    var lk = M.lookup(sum.shareA);
+    if (lk.inRange) {
+      $('kOnTime').innerHTML = '61.4%<span class="arrow">→</span><span class="up">' + lk.onTime.toFixed(1) + '%</span>';
+      $('kOnTimeS').textContent = 'today → projected, +' + lk.uplift.toFixed(1) + ' pts';
+    } else {
+      $('kOnTime').innerHTML = '61.4%<span class="arrow">→</span><span class="dn">n/a</span>';
+      $('kOnTimeS').textContent = 'outside modelled 30–90%';
+    }
+  }
+
+  /* ---------- queue ---------- */
+  function signalChips(c) {
+    var h = [];
+    if (c.amlOpen) h.push('<span class="chip c-r" title="AML screening still open when the account was opened">AML open' + (c.manualAml ? ' (manual)' : '') + '</span>');
+    else if (c.manualAml) h.push('<span class="chip c-a" title="AML screening cleared after manual review">AML manual</span>');
+    else h.push('<span class="chip c-n" title="AML screening auto-cleared">AML auto</span>');
+    if (c.fraud) h.push('<span class="chip c-r" title="Fraud review">Fraud</span>');
+    if (c.docs > 0) h.push('<span class="chip ' + (c.docs > 1 ? 'c-a' : 'c-n') + '" title="Documents requested again">Docs ×' + c.docs + '</span>');
+    if (c.pep) h.push('<span class="chip c-r" title="Politically exposed person / enhanced due diligence">PEP/EDD</span>');
+    return '<div class="chips">' + h.join('') + '</div>';
+  }
+  function dueCell(c) {
+    if (c.toDay10 < 0) return '<span class="due late">' + d1(-c.toDay10) + ' d late</span>';
+    return '<span class="due ' + (c.toDay10 < 1 ? 'soon' : 'ok') + '">' + d1(c.toDay10) + ' d left</span>';
+  }
+  var STATUS = { assigned: 'With analyst CMP-07', escalated: 'Escalated to MLRO', info: 'Info requested', cleared: 'Cleared' };
+
+  function sorted() {
+    return S.cases.slice().sort(function (a, b) {
+      var da = a.status === 'cleared' ? 1 : 0, db = b.status === 'cleared' ? 1 : 0;
+      if (da !== db) return da - db;
+      return a.toDay10 - b.toDay10 || (a.id < b.id ? -1 : 1);
+    });
+  }
+  function visible() {
+    return sorted().filter(function (c) {
+      if (S.filter === 'all') return true;
+      if (S.filter === 'cleared') return c.status === 'cleared';
+      return open(c) && evalC(c).tier === S.filter;
+    });
+  }
+
+  function renderFilters(sum) {
+    var openTier = { A: 0, B: 0, C: 0 }, cleared = 0;
+    S.cases.forEach(function (c) { if (open(c)) openTier[evalC(c).tier]++; else cleared++; });
+    var items = [['all', 'All ' + S.cases.length], ['A', 'Tier A ' + openTier.A], ['B', 'Tier B ' + openTier.B], ['C', 'Tier C ' + openTier.C], ['cleared', 'Cleared ' + cleared]];
+    $('filters').innerHTML = items.map(function (it) {
+      return '<button role="tab" aria-selected="' + (S.filter === it[0]) + '" class="' + (S.filter === it[0] ? 'on' : '') + '" data-f="' + it[0] + '">' + it[1] + '</button>';
+    }).join('');
+    var b = $('btnBatch'); b.disabled = openTier.A === 0; b.textContent = 'Auto-clear all Tier A (' + openTier.A + ')';
+  }
+
+  function renderQueue() {
+    var rows = visible();
+    $('qBody').innerHTML = rows.length ? rows.map(function (c) {
+      var e = evalC(c), done = c.status === 'cleared';
+      var st = c.status !== 'held' ? '<span class="st">' + STATUS[c.status] + '</span>' : '';
+      return '<tr tabindex="0" data-id="' + c.id + '" class="' + (S.selected === c.id ? 'sel ' : '') + (done ? 'done' : '') + '" aria-selected="' + (S.selected === c.id) + '">' +
+        '<td class="id">' + c.id + st + '</td>' +
+        '<td class="r num">' + d1(c.wait) + ' d</td>' +
+        '<td class="r num">' + M.fmtUsd(c.deposit) + '</td>' +
+        '<td>' + signalChips(c) + '</td>' +
+        '<td>' + (done ? '<span class="tier tb t-X" title="Cleared">✓</span>' : '<span class="tier tb t-' + e.tier + '" title="Tier ' + e.tier + '">' + e.tier + '</span>') + '</td>' +
+        '<td class="r num">' + (done ? '<span class="due ok">activated</span>' : dueCell(c)) + '</td></tr>';
+    }).join('') : '<tr><td colspan="6" class="empty">No cases in this view.</td></tr>';
+    $('qMeta').textContent = 'most urgent first (time left to the 10-day promise)';
+  }
+
+  /* ---------- detail ---------- */
+  function recommendation(c, e) {
+    if (c.status === 'cleared') return { cls: 'X', t: 'Cleared and activated', d: 'Auto-cleared by ' + ACTOR_FLOW + '. The audit entry records the rule version and reason code.' };
+    var ids = e.failed.map(function (f) { return f.id; });
+    var DONE = { assigned: 'Assigned to analyst CMP-07 · due in 24h', escalated: 'Escalated to the MLRO', info: 'Information requested from customer' };
+    if (DONE[c.status]) return { cls: e.tier === 'A' ? 'A' : e.tier, t: DONE[c.status] + ' · logged', d: 'Rule set ' + ver() + ' still places it in Tier ' + e.tier + '.' };
+    if (e.tier === 'A') return { cls: 'A', t: 'Recommended: auto-clear now', d: 'Every active rule passes. The Action Flow clears the hold and writes the audit entry.' };
+    if (e.tier === 'C') {
+      var why = c.amlOpen ? 'AML screening still open, manual review' : c.pep ? 'PEP / EDD flag, full review' : 'Open fraud review, full review';
+      return { cls: 'C', t: 'Recommended: escalate to the MLRO', d: why + '. Escalate within 24 hours.' };
+    }
+    if (ids.length === 1 && ids[0] === 'R2') return { cls: 'B', t: 'Blocked: AML screening still open', d: 'Analyst confirms the result within 1 day, or escalates to the MLRO.' };
+    return { cls: 'B', t: 'Recommended: assign to an analyst', d: 'Human review within 1 day (24-hour deadline).' };
+  }
+
+  function renderDetail() {
+    var c = S.cases.filter(function (x) { return x.id === S.selected; })[0];
+    if (!c) {
+      $('dMeta').textContent = '';
+      $('detail').innerHTML = '<div class="empty"><b>Click a case in the queue</b> to see which rules decided its tier, the recommended action, and to act on it.<br><br>' +
+        '<span class="tier t-A">Tier A</span> clears automatically under rules agreed with Compliance and the MLRO, with an audit trail.<br><br>' +
+        '<span class="tier t-B">Tier B</span> human review within 1 day.<br><br>' +
+        '<span class="tier t-C">Tier C</span> full review or escalation to the MLRO.</div>';
+      return;
+    }
+    var e = evalC(c), r = recommendation(c, e), done = c.status === 'cleared';
+    $('dMeta').innerHTML = '<span class="did">' + c.id + '</span> <span class="tier t-' + (done ? 'X' : e.tier) + '">' + (done ? 'Cleared' : 'Tier ' + e.tier) + '</span>' + '';
+    var due = c.toDay10 < 0 ? '<span class="due late">' + d1(-c.toDay10) + ' d late</span>' : '<span class="due ' + (c.toDay10 < 1 ? 'soon' : 'ok') + '">' + d1(c.toDay10) + ' d left</span>';
+    var rulesHtml = e.checks.map(function (k) {
+      var cls = !k.active ? 'off' : k.pass ? '' : 'fail';
+      var ic = !k.active ? '<span class="ic o">–</span>' : k.pass ? '<span class="ic p">✓</span>' : '<span class="ic f">✗</span>';
+      return '<li class="exp ' + cls + '" data-rule="' + k.id + '" title="What does ' + k.id + ' test? Click to explain">' + ic + '<span class="rid">' + k.id + '</span><span>' + esc(k.label) + (k.active ? '' : ' (off)') + '</span><span class="rv">' + esc(k.val) + '</span></li>';
+    }).join('');
+    var canClear = !done && e.tier === 'A';
+    var blockedBy = e.failed.map(function (f) { return f.id; }).join(', ');
+    var clearLbl = done ? 'Cleared' : canClear ? 'Auto-clear' : 'Blocked by ' + blockedBy;
+    var note = c.amlOpen && !done ? '<div class="note"><b>To verify:</b> before AML clears, 21.6% of applications are approved, 13.4% have an account opened and 1.2% are activated. The late sign-off may be a compensating control.</div>' : '';
+    $('detail').innerHTML = '<div class="dbody">' +
+      '<div class="facts"><span><span class="k">Deposit</span> <b>' + M.fmtUsd(c.deposit) + '</b></span><span><span class="k">In hold</span> <b>' + d1(c.wait) + ' d</b></span><span><span class="k">Day 10</span> <b>' + (done ? 'activated' : due) + '</b></span></div>' +
+      '<div class="rec ' + r.cls + '"><div class="t">' + r.t + '</div><div>' + r.d + '</div></div>' +
+      '<div><div class="small" style="margin-bottom:2px;display:flex">Rules that decided the tier · rule set ' + ver() + '<span class="spacer" style="flex:1"></span><button class="linkb" data-explain="" title="What each rule tests">Explain</button></div><ul class="rules-list">' + rulesHtml + '</ul></div>' +
+      note +
+      '<div class="acts">' +
+        '<button class="btn go' + (canClear || done ? '' : ' blocked') + '" data-act="clear"' + (canClear ? '' : ' disabled') + '>' + clearLbl + '</button>' +
+        '<button class="btn" data-act="assign"' + (done || c.status === 'assigned' ? ' disabled' : '') + '>Assign to analyst</button>' +
+        '<button class="btn warn" data-act="escalate"' + (done || c.status === 'escalated' ? ' disabled' : '') + '>Escalate to MLRO</button>' +
+        '<button class="btn" data-act="info"' + (done || c.status === 'info' ? ' disabled' : '') + '>Request info</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* ---------- actions ---------- */
+  function act(kind) {
+    var c = S.cases.filter(function (x) { return x.id === S.selected; })[0]; if (!c) return;
+    var e = evalC(c);
+    if (kind === 'clear') {
+      if (e.tier !== 'A' || c.status === 'cleared') return;
+      c.status = 'cleared';
+      log({ app: c.id, action: 'Auto-cleared', tier: 'A', code: 'AC-A1', reason: 'All Tier A rules passed (' + e.checks.filter(function (k) { return k.active; }).map(function (k) { return k.id; }).join(' ') + ')', actor: ACTOR_FLOW, type: 'Action Flow' });
+      toast(c.id + ' auto-cleared · audit entry written');
+    } else if (kind === 'assign') {
+      c.status = 'assigned';
+      var code = e.tier === 'B' ? ['AS-B1', 'Tier B analyst review, due within 1 day'] : e.tier === 'C' ? ['AS-C1', 'Tier C full review by senior analyst'] : ['AS-A9', 'Analyst review chosen instead of auto-clear'];
+      log({ app: c.id, action: 'Assigned to analyst', tier: e.tier, code: code[0], reason: code[1], actor: ACTOR_ANALYST, type: 'Analyst' });
+      toast(c.id + ' assigned to CMP-07 · due in 24h');
+    } else if (kind === 'escalate') {
+      c.status = 'escalated';
+      var ec = c.amlOpen ? ['ES-C3', 'AML screening still open at sign-off'] : c.pep ? ['ES-C1', 'PEP / EDD flag'] : c.fraud ? ['ES-C2', 'Fraud review open'] : ['ES-C9', 'Analyst judgement'];
+      log({ app: c.id, action: 'Escalated to MLRO', tier: e.tier, code: ec[0], reason: ec[1], actor: ACTOR_ANALYST, type: 'Analyst' });
+      toast(c.id + ' escalated to the MLRO');
+    } else if (kind === 'info') {
+      c.status = 'info';
+      log({ app: c.id, action: 'Requested info', tier: e.tier, code: 'RI-01', reason: 'Information requested from customer', actor: ACTOR_ANALYST, type: 'Analyst' });
+      toast('Information requested for ' + c.id);
+    }
+    render();
+  }
+
+  function batchClear() {
+    var n = 0;
+    sorted().forEach(function (c) {
+      if (!open(c)) return; var e = evalC(c); if (e.tier !== 'A') return;
+      c.status = 'cleared'; n++;
+      log({ app: c.id, action: 'Auto-cleared', tier: 'A', code: 'AC-A1', reason: 'All Tier A rules passed (batch run)', actor: ACTOR_FLOW, type: 'Action Flow' });
+    });
+    if (n) toast(n + ' Tier A cases auto-cleared by the Action Flow');
+    render();
+  }
+
+  /* ---------- rules panel ---------- */
+  var RULE_DEFS = [
+    { key: 'blockAmlOpen', id: 'R2', label: 'Never auto-clear while AML is open', full: 'Never auto-clear while AML screening is open' },
+    { key: 'exclManualAml', id: 'R3', label: 'Exclude manual AML review', full: 'Exclude manual AML review' },
+    { key: 'exclFraud', id: 'R4', label: 'Exclude fraud review', full: 'Exclude fraud review' },
+    { key: 'exclMultiDocs', id: 'R5', label: 'Exclude 2+ document re-requests', full: 'Exclude more than one document re-request' },
+    { key: 'exclPep', id: 'R6', label: 'Exclude PEP / EDD flag', full: 'Exclude PEP / EDD flag' }
+  ];
+  function buildRules() {
+    var h = '<div class="rule"><button class="ridb" data-explain="R1" title="What does R1 test?">R1</button><span class="rl">Deposit at or below</span><span class="dep" id="depVal"></span>' +
+         '<div class="slider"><input type="range" id="dep" min="1000" max="25000" step="500" aria-label="Deposit threshold">' +
+         '<div class="presets" id="presets"><button data-v="5000">$5K</button><button data-v="10000">$10K</button><button data-v="20000">$20K</button></div></div></div>';
+    RULE_DEFS.forEach(function (d) {
+      h += '<div class="rule" id="row-' + d.key + '"><button class="ridb" data-explain="' + d.id + '" title="What does ' + d.id + ' test?">' + d.id + '</button><span class="rl">' + d.label + '<div class="rc" id="rc-' + d.key + '"></div></span>' +
+           '<label class="sw" title="' + d.full + '"><input type="checkbox" role="switch" data-key="' + d.key + '" aria-label="' + d.full + '"><span></span></label></div>';
+    });
+    h += '<div style="margin-top:5px"><div class="mixl"><span class="a" id="mixA"></span><span class="b" id="mixB"></span><span class="c" id="mixC"></span></div>' +
+         '<div class="mix" aria-hidden="true"><i class="a" id="barA"></i><i class="b" id="barB"></i><i class="c" id="barC"></i></div></div>';
+    $('rules').innerHTML = h;
+  }
+  function syncRuleInputs() {
+    $('dep').value = S.rules.depositMax;
+    Array.prototype.forEach.call(document.querySelectorAll('#rules input[data-key]'), function (i) { i.checked = !!S.rules[i.getAttribute('data-key')]; });
+  }
+  function ruleCounts() {
+    // cases each active rule keeps out of Tier A (fails that rule)
+    var out = {}; RULE_DEFS.forEach(function (d) { out[d.id] = 0; }); out.R1 = 0;
+    S.cases.forEach(function (c) { evalC(c).failed.forEach(function (f) { out[f.id]++; }); });
+    return out;
+  }
+  function renderRules(sum) {
+    $('depVal').textContent = M.fmtUsd(S.rules.depositMax);
+    Array.prototype.forEach.call(document.querySelectorAll('#presets button'), function (b) { b.className = (+b.getAttribute('data-v') === S.rules.depositMax) ? 'on' : ''; });
+    $('rVer').textContent = ver();
+    $('rVerS').textContent = S.version === 0 ? 'agreed: Compliance, MLRO' : 'draft · needs MLRO sign-off';
+    $('rVerS').style.color = S.version === 0 ? 'var(--green)' : 'var(--amber)';
+    $('rVerS').style.fontWeight = '600';
+    $('rVer').className = 'chip ' + (S.version === 0 ? 'c-g' : 'c-a');
+    var cnt = ruleCounts();
+    RULE_DEFS.forEach(function (d) {
+      var el = $('rc-' + d.key), row = $('row-' + d.key), on = S.rules[d.key];
+      row.className = 'rule' + (d.key === 'blockAmlOpen' && !on ? ' danger' : '');
+      if (d.key === 'blockAmlOpen') {
+        el.textContent = on ? 'Blocks ' + sum.amlBlocked + ' cases that would otherwise clear (' + sum.amlOpen + ' have AML open)'
+                            : 'Off: AML-open cases can auto-clear. Not advised';
+      } else {
+        el.textContent = on ? 'Keeps ' + cnt[d.id] + ' out of Tier A' : 'Off';
+      }
+    });
+    var t = sum.total || 1;
+    $('mixA').textContent = 'A ' + sum.A + ' · ' + Math.round(sum.A / t * 100) + '%';
+    $('mixB').textContent = 'B ' + sum.B + ' · ' + Math.round(sum.B / t * 100) + '%';
+    $('mixC').textContent = 'C ' + sum.C + ' · ' + Math.round(sum.C / t * 100) + '%';
+    $('barA').style.width = (sum.A / t * 100) + '%'; $('barB').style.width = (sum.B / t * 100) + '%'; $('barC').style.width = (sum.C / t * 100) + '%';
+  }
+  function ruleChanged(desc) {
+    S.version++;
+    log({ app: '—', action: 'Rule changed', tier: '—', code: 'RC-01', reason: desc, actor: ACTOR_RULES, type: 'Rule change' });
+    render();
+  }
+
+  /* ---------- impact ---------- */
+  function renderImpact(sum) {
+    var lk = M.lookup(sum.shareA), sc = M.SCENARIOS[S.scenario];
+    $('scen').innerHTML = ['low', 'base', 'high'].map(function (k) { return '<button class="' + (S.scenario === k ? 'on' : '') + '" data-s="' + k + '" title="' + M.SCENARIOS[k].label + ' value assumptions">' + M.SCENARIOS[k].label + '</button>'; }).join('');
+    var h = '<div class="vrow"><span class="k">Tier A share, live rules</span><span class="x">' + d1(sum.shareA) + '% <span class="k">→ modelled at</span> ' + lk.bucket + '%</span></div>' +
+      '<div class="vrow big"><span class="k">On-time activation</span><span class="x">' + (lk.inRange ? '61.4% → <span class="up">' + lk.onTime.toFixed(1) + '%</span>' : '<span class="oor">n/a</span>') + '</span></div>';
+    if (!lk.inRange) {
+      h += '<div class="oor" style="margin-top:6px">Tier A ' + lk.bucket + '% is outside the modelled range (30–90%). Change the rules to bring it back into range.</div>';
+      $('impact').innerHTML = h; return;
+    }
+    var v = M.value(lk.bucket, sc);
+    h += '<div class="vrow"><span class="k">Late customers avoided a year</span><span class="x">' + lk.lateAvoided.toLocaleString('en-US') + '</span></div>' +
+         '<div class="vrow"><span class="k">Analyst time released</span><span class="x">' + kUsd(v.analyst) + '</span></div>' +
+         '<div class="vrow"><span class="k">Hires avoided as volume grows</span><span class="x">' + kUsd(v.hires) + '</span></div>' +
+         '<div class="vrow"><span class="k">Customers kept (' + v.kept + ' × ' + M.fmtUsd(M.CUSTOMER_VALUE) + ')</span><span class="x">' + kUsd(v.keptValue) + '</span></div>' +
+         '<div class="vtot"><span style="font-weight:700">Value a year · ' + sc.label + '</span><span class="x">' + kUsd(v.total) + '</span></div>' +
+         '<div class="small">$' + sc.rate + '/hr · +' + Math.round(sc.growth * 100) + '% volume · +' + Math.round(sc.attrition * 100) + ' pts attrition if late</div>' +
+         '<div class="cmp" title="Deck reference cases, each at its own Tier A share">' + ['low', 'base', 'high'].map(function (k) {
+            var s2 = M.SCENARIOS[k]; return '<span class="' + (S.scenario === k ? 'on' : '') + '" title="Deck ' + s2.label.toLowerCase() + ' case at Tier A ' + s2.share + '%">' + kUsd(M.value(s2.share, s2).total) + '</span>'; }).join('') + '</div>' +
+''; 
+    $('impact').innerHTML = h;
+  }
+
+  /* ---------- audit render + CSV ---------- */
+  function renderAudit() {
+    $('aMeta').textContent = S.audit.length + (S.audit.length === 1 ? ' entry' : ' entries');
+    $('audit').innerHTML = S.audit.map(function (e, i) {
+      var col = e.type === 'Action Flow' ? 'c-g' : e.type === 'Analyst' ? 'c-b' : e.type === 'Rule change' ? 'c-a' : 'c-n';
+      return '<li' + (i === 0 && S.flash ? ' class="flash"' : '') + '><div class="a1"><span class="tm">' + hms(e.ts) + '</span>' + (e.app !== '—' ? '<span class="ap">' + e.app + '</span>' : '') +
+        '<span class="ac">' + esc(e.action) + '</span><span class="who"><span class="chip ' + col + '">' + esc(e.type) + '</span></span></div>' +
+        '<div class="a2"><b>' + e.code + '</b> · ' + esc(e.reason) + ' · <b>' + esc(e.actor) + '</b> · rules ' + e.version + '</div></li>';
+    }).join('');
+    S.flash = false;
+  }
+  function csvCell(v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function downloadCsv() {
+    var head = ['timestamp_utc', 'application_id', 'action', 'tier_at_action', 'rule_version', 'reason_code', 'reason', 'actor', 'actor_type', 'data'];
+    function na(v) { return v === '—' ? '' : v; }
+    var rows = S.audit.slice().reverse().map(function (e) { return [e.ts.toISOString(), na(e.app), e.action, na(e.tier), e.version, e.code, e.reason, e.actor, e.type, 'prototype, synthetic data'].map(csvCell).join(','); });
+    var csv = '\uFEFF' + head.join(',') + '\n' + rows.join('\n') + '\n';
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'celovault_signoff_audit_log_PROTOTYPE.csv';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast('Audit log downloaded · ' + S.audit.length + ' entries');
+  }
+
+  /* ---------- Explain: what each rule test means ---------- */
+  var EXPLAIN = {
+    R1: { name: 'Deposit at or below the threshold',
+      tests: function () { return 'The initial deposit is at or below ' + M.fmtUsd(S.rules.depositMax) + ' (editable).'; },
+      why: 'Keeps a person on higher-value accounts while low-value cases flow through. In the event data deposit size is not linked to any delay, so this is a risk-appetite choice, not a speed lever.',
+      data: 'Funding event in core banking.',
+      fail: 'Tier B: analyst review within 1 day, unless a Tier C signal is also present.' },
+    R2: { name: 'AML screening has cleared',
+      tests: function () { return 'There is a cleared AML screening result at the time of sign-off. Never auto-clear while screening is open.'; },
+      why: 'In the data, 21.6% of applications are approved, 13.4% have an account opened, and 1.2% are activated before AML screening clears. The late sign-off may be acting as a compensating control, to verify with Compliance. This rule makes sure automation never activates an account ahead of screening.',
+      data: 'AML screening result and timestamp, compared with the account-opened timestamp.',
+      fail: 'Auto-clear is blocked. Tier B (analyst confirms the result within 1 day), or Tier C if a manual AML review is also open. Switching it off is not advised.' },
+    R3: { name: 'No manual AML review',
+      tests: function () { return 'AML screening cleared automatically, without a manual review.'; },
+      why: 'A manual review means a possible hit was looked at, so a person should see the final sign-off. Manual AML review touches ~16.5% of applications but runs in parallel with the credit check, so it is not what delays activation.',
+      data: 'AML case history: manual review activity.',
+      fail: 'Tier B, or Tier C if screening is still open.' },
+    R4: { name: 'No fraud review',
+      tests: function () { return 'The application has not been through a fraud review.'; },
+      why: 'Fraud and money-mule risk. Fraud and mule closures on auto-cleared accounts are a guardrail KPI for the pilot. About 2% of applications.',
+      data: 'Fraud case activity on the application.',
+      fail: 'Tier C: full review or escalation to the MLRO.' },
+    R5: { name: 'At most one document re-request',
+      tests: function () { return 'Identity documents were requested again no more than once.'; },
+      why: 'One re-request is common (~11.3% of applications have at least one). Repeated re-requests can point to a problem with identity evidence, so a person looks.',
+      data: 'Document request activities in the onboarding portal.',
+      fail: 'Tier B: analyst review within 1 day.' },
+    R6: { name: 'No PEP / EDD flag',
+      tests: function () { return 'The customer is not flagged as a politically exposed person or for enhanced due diligence.'; },
+      why: 'PEP relationships need senior management approval under the Money Laundering Regulations, so these never clear automatically. About 3% of applications.',
+      data: 'Screening and risk-rating flags.',
+      fail: 'Tier C: full review or escalation to the MLRO.' }
+  };
+  var KEY_OF = { R2: 'blockAmlOpen', R3: 'exclManualAml', R4: 'exclFraud', R5: 'exclMultiDocs', R6: 'exclPep' };
+
+  function renderExplain() {
+    var c = S.cases.filter(function (x) { return x.id === S.selected; })[0];
+    var e = c ? evalC(c) : null, cnt = ruleCounts(), sum = M.summarize(S.cases, S.rules);
+    $('exIntro').innerHTML = 'Every held case is tested against six rules. <b>Tier A</b> (auto-clear) means every rule that is switched on passes. ' +
+      (c ? 'Showing results for <b>' + c.id + '</b>.' : 'Select a case to see its own result under each rule.');
+    var h = Object.keys(EXPLAIN).map(function (id) {
+      var x = EXPLAIN[id], on = id === 'R1' ? true : !!S.rules[KEY_OF[id]];
+      var live = '';
+      if (e) {
+        var k = e.checks.filter(function (q) { return q.id === id; })[0];
+        live = !k.active ? '<div class="live">' + c.id + ': ' + esc(k.val) + ' · rule is off, not tested</div>'
+          : '<div class="live ' + (k.pass ? 'pass' : 'fail') + '">' + c.id + ': ' + esc(k.val) + ' → <b>' + (k.pass ? '✓ passes' : '✗ fails') + '</b></div>';
+      }
+      return '<div class="ex' + (S.expFocus === id ? ' focus' : '') + '" id="exp-' + id + '"><h3><span class="rid">' + id + '</span>' + x.name +
+        '<span class="spacer" style="flex:1"></span><span class="chip ' + (on ? 'c-b' : 'c-n') + '">' + (on ? 'ON' : 'OFF') + '</span></h3>' +
+        '<dl><dt>Tests</dt><dd>' + x.tests() + '</dd><dt>Why</dt><dd>' + x.why + '</dd><dt>Data</dt><dd>' + x.data + '</dd><dt>If it fails</dt><dd>' + x.fail + '</dd>' +
+        '<dt>Today</dt><dd>' + (on ? 'Keeps ' + cnt[id] + ' of ' + sum.total + ' held cases out of Tier A' + (id === 'R2' ? ' (' + sum.amlBlocked + ' would otherwise clear)' : '') : 'Switched off, not tested') + '</dd></dl>' + live + '</div>';
+    }).join('');
+    h += '<div class="ex-sec">How the tier is decided</div><div class="ex"><p><b>Tier A</b>: every active rule passes. The Action Flow clears the hold and writes an audit entry.</p>' +
+      '<p><b>Tier C</b>: a rule fails and the case has a PEP/EDD flag, a fraud review, or AML still open under manual review. Full review or escalation to the MLRO within 24 hours.</p>' +
+      '<p><b>Tier B</b>: any other failed rule. A person reviews within 1 day.</p>' +
+      '<p>Today: A ' + sum.A + ' · B ' + sum.B + ' · C ' + sum.C + ' of ' + sum.total + ', rule set ' + ver() + '.</p></div>';
+    h += '<div class="ex-sec">Where the impact numbers come from</div><div class="ex"><p>The Tier A share is rounded to the nearest 10% and looked up in re-runs of 24 months of CeloVault event data (on-time % and late customers avoided).</p>' +
+      '<p>Value = analyst time (2,550 h × share × hourly rate) + hires avoided (2,550 h × volume growth × share × rate) + customers kept (late avoided × extra attrition × $1,258).</p>' +
+      '<p>Rules, thresholds and the case queue are illustrative and synthetic. In the pilot the rules are written and owned by Compliance and the MLRO.</p></div>';
+    $('exTh').innerHTML = h;
+  }
+  function setExplain(on, focusId) {
+    if (on && S.apOpen) setApollo(false);
+    S.exOpen = on; S.expFocus = focusId || null;
+    $('explain').className = on ? 'open' : ''; $('explain').setAttribute('aria-hidden', String(!on));
+    $('btnExplain').setAttribute('aria-expanded', String(on)); $('btnExplain').textContent = on ? 'Close explain' : 'Explain rules';
+    if (!on) return;
+    renderExplain();
+    var th = $('exTh'), el = focusId && $('exp-' + focusId);
+    th.scrollTop = el ? el.offsetTop - 10 : 0;
+  }
+
+  /* ---------- Apollo (scripted, no live AI) ---------- */
+  var QUESTIONS = [
+    { q: 'Why is activation late this week?', a: function (sum) {
+      var o = S.cases.filter(open), br = o.filter(function (c) { return c.toDay10 < 0; }).length;
+      var w = o.length ? o.reduce(function (a, c) { return a + c.wait; }, 0) / o.length : 0;
+      return '<p>The biggest single driver is the <b>compliance sign-off hold</b> at the very end of the journey, after the card is issued. It hits 13.7% of applications (~4,100 a year) and adds 4.8 days, or 6.5 if escalated.</p>' +
+        '<p>Held customers are on time 36% of the time, against 65% for everyone else. That costs <b>4.0 points</b> of on-time activation.</p>' +
+        '<p>In this queue: ' + o.length + ' cases held, ' + d1(w) + ' days average wait, ' + br + ' already past day 10.</p>' +
+        '<p>Today\'s 16.5% manual-touch KPI does not count this hold, so it does not show in current reporting.</p>' +
+        '<div class="src">Source: CeloVault onboarding analysis, 60.0K applications over 24 months; queue is synthetic.</div>'; } },
+    { q: 'Which held cases can clear today?', a: function (sum) {
+      var oA = S.cases.filter(function (c) { return open(c) && evalC(c).tier === 'A'; }).length;
+      return '<p><b>' + oA + ' open cases</b> pass every Tier A rule in rule set ' + ver() + ', so the Action Flow can clear them now, each with an audit entry.</p>' +
+        '<p>' + sum.B + ' are Tier B (analyst review within 1 day) and ' + sum.C + ' are Tier C (full review or MLRO). ' +
+        (S.rules.blockAmlOpen ? sum.amlBlocked + ' more would qualify but AML screening is still open, so R2 holds them back.' : 'R2 is off, so cases with AML still open can clear: check with the MLRO first.') + '</p>' +
+        '<button class="btn primary sm" data-show="A">Show Tier A cases</button>'; } },
+    { q: 'What happens to on-time if we auto-clear 70%?', a: function () {
+      var lk = M.lookup(70), v = M.value(70, M.SCENARIOS.base);
+      return '<p>Modelled on 24 months of event data: on-time activation goes from <b>61.4% to ' + lk.onTime.toFixed(1) + '%</b> (+' + lk.uplift.toFixed(1) + ' pts), about <b>' + lk.lateAvoided.toLocaleString('en-US') + ' fewer late customers a year</b>.</p>' +
+        '<p>Base-case value is <b>' + kUsd(v.total) + ' a year</b> (range ' + kUsd(M.value(50, M.SCENARIOS.low).total) + '–' + kUsd(M.value(80, M.SCENARIOS.high).total) + '). The other 30% still get a person, with a 1-day deadline for Tier B.</p>' +
+        '<p>Guardrail for the pilot: fraud and mule closures on auto-cleared accounts.</p>'; } }
+  ];
+  function buildApollo() {
+    $('apQs').innerHTML = QUESTIONS.map(function (q, i) { return '<button class="q" data-q="' + i + '">' + q.q + '</button>'; }).join('');
+    $('apTh').innerHTML = '';
+  }
+  function ask(i) {
+    var sum = M.summarize(S.cases, S.rules);
+    var th = $('apTh');
+    th.innerHTML = '<div class="bub-u">' + QUESTIONS[i].q + '</div><div class="bub-a">' + QUESTIONS[i].a(sum) + '</div>';
+    th.scrollTop = 0;
+  }
+  function setApollo(on) {
+    if (on && S.exOpen) setExplain(false);
+    S.apOpen = on; $('apollo').className = on ? 'open' : ''; $('apollo').setAttribute('aria-hidden', String(!on));
+    $('btnApollo').setAttribute('aria-expanded', String(on)); $('btnApollo').textContent = on ? 'Close Apollo' : 'Ask Apollo';
+  }
+
+  /* ---------- toast ---------- */
+  var tt;
+  function toast(msg) { var t = $('toast'); t.textContent = msg; t.className = 'on'; clearTimeout(tt); tt = setTimeout(function () { t.className = ''; }, 2200); }
+
+  /* ---------- render all ---------- */
+  function render() {
+    var sum = M.summarize(S.cases, S.rules);
+    renderKpis(sum); renderFilters(sum); renderQueue(); renderDetail(); renderRules(sum); renderImpact(sum); renderAudit();
+    if (S.exOpen) { var st = $('exTh').scrollTop; renderExplain(); $('exTh').scrollTop = st; }
+  }
+
+  /* ---------- events ---------- */
+  function select(id) { S.selected = id; renderQueue(); renderDetail(); $('detail').scrollTop = 0; if (S.exOpen) { var st = $('exTh').scrollTop; renderExplain(); $('exTh').scrollTop = st; } }
+  $('qBody').addEventListener('click', function (ev) { var tr = ev.target.closest('tr[data-id]'); if (tr) { select(tr.getAttribute('data-id')); tr.focus({ preventScroll: true }); } });
+  $('qBody').addEventListener('keydown', function (ev) {
+    var tr = ev.target.closest('tr[data-id]'); if (!tr) return;
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(tr.getAttribute('data-id')); }
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault(); var nx = ev.key === 'ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling;
+      if (nx && nx.getAttribute('data-id')) { select(nx.getAttribute('data-id')); var el = document.querySelector('tr[data-id="' + nx.getAttribute('data-id') + '"]'); if (el) { el.focus(); } }
+    }
+  });
+  $('filters').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-f]'); if (!b) return; S.filter = b.getAttribute('data-f'); render(); $('qScroll').scrollTop = 0; });
+  $('detail').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-act]'); if (b && !b.disabled) { act(b.getAttribute('data-act')); return; }
+    var x = ev.target.closest('[data-explain]'); if (x) { setExplain(true, x.getAttribute('data-explain')); return; }
+    var li = ev.target.closest('li[data-rule]'); if (li) setExplain(true, li.getAttribute('data-rule'));
+  });
+  $('btnExplain').addEventListener('click', function () { setExplain(!S.exOpen); });
+  $('btnExClose').addEventListener('click', function () { setExplain(false); });
+  $('btnBatch').addEventListener('click', batchClear);
+  $('rules').addEventListener('input', function (ev) {
+    if (ev.target.id === 'dep') { S.rules.depositMax = +ev.target.value; var sum = M.summarize(S.cases, S.rules); renderKpis(sum); renderFilters(sum); renderQueue(); renderDetail(); renderRules(sum); renderImpact(sum); }
+  });
+  var depBefore = M.DEFAULT_RULES.depositMax;
+  $('rules').addEventListener('pointerdown', function (ev) { if (ev.target.id === 'dep') depBefore = S.rules.depositMax; });
+  $('rules').addEventListener('keydown', function (ev) { if (ev.target.id === 'dep') depBefore = S.rules.depositMax; });
+  $('rules').addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t.id === 'dep') { if (+t.value !== depBefore) { ruleChanged('R1 deposit threshold ' + M.fmtUsd(depBefore) + ' → ' + M.fmtUsd(+t.value)); depBefore = +t.value; } return; }
+    var key = t.getAttribute('data-key'); if (!key) return;
+    S.rules[key] = t.checked;
+    var d = RULE_DEFS.filter(function (x) { return x.key === key; })[0];
+    ruleChanged(d.id + ' "' + d.full + '" turned ' + (t.checked ? 'ON' : 'OFF'));
+  });
+  $('rules').addEventListener('click', function (ev) {
+    var x = ev.target.closest('button[data-explain]'); if (x) { setExplain(true, x.getAttribute('data-explain')); return; }
+    var b = ev.target.closest('#presets button'); if (!b) return;
+    var v = +b.getAttribute('data-v'); if (v === S.rules.depositMax) return;
+    var from = S.rules.depositMax; S.rules.depositMax = v; $('dep').value = v; depBefore = v;
+    ruleChanged('R1 deposit threshold ' + M.fmtUsd(from) + ' → ' + M.fmtUsd(v));
+  });
+  $('scen').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-s]'); if (!b) return; S.scenario = b.getAttribute('data-s'); render(); });
+  $('btnCsv').addEventListener('click', downloadCsv);
+  $('btnApollo').addEventListener('click', function () { setApollo(!S.apOpen); });
+  $('btnApClose').addEventListener('click', function () { setApollo(false); });
+  $('apQs').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-q]'); if (b) ask(+b.getAttribute('data-q')); });
+  $('apTh').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-show]'); if (!b) return; S.filter = b.getAttribute('data-show'); setApollo(false); render(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { if (S.apOpen) setApollo(false); if (S.exOpen) setExplain(false); } });
+  $('btnReset').addEventListener('click', function () { reset(); toast('Demo reset'); });
+
+  function reset() {
+    initState(); depBefore = S.rules.depositMax; syncRuleInputs(); buildApollo(); setApollo(false); setExplain(false); render();
+    $('qScroll').scrollTop = 0;
+  }
+
+  /* ---------- boot ---------- */
+  fit(); buildRules(); buildApollo(); reset();
+  window.__cockpit = { state: function () { return S; }, model: M };
+})();
+</script>
+</body>
+</html>
