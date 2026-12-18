@@ -1,7 +1,11 @@
 # CeloVault Sign-off Cockpit (prototype)
 
 A clickable prototype of the fix: a tiered, rules-based compliance sign-off with an audit trail.
-It is a single file, `cockpit.html`. It needs no network, CDN or web fonts, and makes no AI or API calls.
+It is a single file, `cockpit.html`. It needs no network or CDN (the Inter font is embedded in the file), and makes no AI or API calls.
+
+**Live version:** https://jacobykx.github.io/celovault-signoff-cockpit/
+
+**Look:** it matches the pitch deck. It opens in dark; press **D**, or the ☀ / ☾ button top right, to switch to light. The choice is remembered, and `?theme=light` in the address opens it in light.
 
 **Open it:** double-click `cockpit.html` (Chrome or Edge recommended). Every load is identical and the data is synthetic, generated from a fixed seed (`20261218`).
 
